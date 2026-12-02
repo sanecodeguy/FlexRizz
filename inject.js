@@ -1,989 +1,219 @@
 (function() {
-  window.FlexRizz = window.FlexRizz || {};
+  const body = document.querySelector('.m-portlet .m-portlet__body');
+  if (!body || document.getElementById('flexrizz-transcript')) return;
+  const portlet = body.closest('.m-portlet');
 
-  // Track active users
-  function displayActiveUsers() {
-    const portletBody = document.querySelector('.portlet-body');
-    if (!portletBody) return;
+  const allCourses = {
+    "CL1002": { name: "PF Lab", grading: "Absolute", credits: 1 },
+    "CS1002": { name: "PF", grading: "Absolute", credits: 3 },
+    "CL1000": { name: "IICT", grading: "Absolute", credits: 1 },
+    "NS1001": { name: "Applied Physics", grading: "Relative", credits: 3 },
+    "MT1003": { name: "Calculus", grading: "Relative", credits: 3 },
+    "SS1012": { name: "Functional English", grading: "Relative", credits: 2 },
+    "SL1012": { name: "Functional English Lab", grading: "Relative", credits: 1 },
+    "SS1013": { name: "ICP", grading: "Relative", credits: 2 },
 
-    const activeUsersCount = window.FlexRizz.utils.getActiveUsers();
-
-    const activeUsersRow = document.createElement('div');
-    activeUsersRow.className = 'active-users-row';
-    activeUsersRow.innerHTML = `
-            <div style="padding: 10px; background-color: var(--primary-light); border-bottom: 1px solid var(--border-color); border-radius: var(--border-radius); margin-bottom: var(--space-md);">
-                <strong>Active Users:</strong> ${activeUsersCount} users currently using FlexRizz extension
-            </div>
-        `;
-
-    portletBody.parentNode.insertBefore(activeUsersRow, portletBody);
-  }
-
-  window.FlexRizz.init = function() {
-    window.FlexRizz.utils.trackUserActivity();
-    displayActiveUsers();
+    "CL1004": { name: "OOP Lab", grading: "Absolute", credits: 1 },
+    "CS1004": { name: "OOP", grading: "Absolute", credits: 3 },
+    "EE1005": { name: "DLD", grading: "Absolute", credits: 3 },
+    "EL1005": { name: "DLD Lab", grading: "Absolute", credits: 1 },
+    "MT1008": { name: "Multivariable Calculus", grading: "Relative", credits: 3 },
+    "SS2043": { name: "Civics", grading: "Relative", credits: 2 },
+    "SS1007": { name: "Islamic Studies", grading: "Relative", credits: 2 },
+    "SS1014": { name: "Expo", grading: "Relative", credits: 2 },
+    "SL1014": { name: "Expo Lab", grading: "Relative", credits: 1 },
+    "CS2001": { name: "Data Structures", grading: "Absolute", credits: 3 },
+    "CL2001": { name: "Data Structures Lab", grading: "Absolute", credits: 1 },
+    "MT1004": { name: "Linear Algebra", grading: "Relative", credits: 3 },
+    "MG1009": { name: "Fundamentals of Mgmt (Elective)", grading: "Relative", credits: 2 },
+    "CS1005": { name: "Discrete Structures", grading: "Absolute", credits: 3 },
+    "CS3005": { name: "Theory of Automata", grading: "Absolute", credits: 3 },
+    "EE2003": { name: "COAL", grading: "Absolute", credits: 3 },
+    "EL2003": { name: "COAL Lab", grading: "Absolute", credits: 1 },
+    "SS2050": { name: "Organizational Behavior (Elective)", grading: "Relative", credits: 2 },
+    "MG2002": { name: "Engineering Economics (Elective)", grading: "Relative", credits: 2 },
+    "DS2001": { name: "Introduction to Data Science", grading: "Absolute", credits: 3 },
+    "DL2001": { name: "Introduction to Data Science Lab", grading: "Absolute", credits: 1 },
+    "MT2005": { name: "Probability and Statistics", grading: "Relative", credits: 3 },
+    "SS2044": { name: "International Relations", grading: "Relative", credits: 2 },
+    "AI2002": { name: "AI", grading: "Absolute", credits: 3 },
+    "AL2002": { name: "AI Lab", grading: "Absolute", credits: 1 },
+    "CL2005": { name: "DB Lab", grading: "Absolute", credits: 1 },
+    "CL2006": { name: "OS Lab", grading: "Absolute", credits: 1 },
+    "CS2005": { name: "DB", grading: "Absolute", credits: 3 },
+    "CS2006": { name: "OS", grading: "Absolute", credits: 3 },
+    "CS3004": { name: "SDA", grading: "Relative", credits: 3 },
+    "SS1015": { name: "Pakistan Studies", grading: "Absolute", credits: 3 },
+    "CL3001": { name: "CN Lab", grading: "Relative", credits: 1 },
+    "CS2009": { name: "DAA", grading: "Absolute", credits: 3 },
+    "CS3001": { name: "Computer Networks", grading: "Absolute", credits: 3 },
+    "CS3014": { name: "AHCI", grading: "Absolute", credits: 3 },
+    "EE3009": { name: "Computer Architecture", grading: "Absolute", credits: 3 },
+    "SS2012": { name: "TBW", grading: "Relative", credits: 3 },
   };
 
-  const portlet = document.querySelector('.m-portlet');
-  if (!portlet) return;
+  const root = document.createElement('section');
+  root.id = 'flexrizz-transcript';
+  root.setAttribute('aria-labelledby', 'fr-title');
+  root.innerHTML = `
+    <div class="fr-sheet">
+      <header class="fr-heading"><strong>FlexRizz</strong><h2 id="fr-title">Semester transcript</h2></header>
+      <div class="fr-controls">
+        <button type="button" id="show-transcript-button" aria-controls="fr-results" aria-expanded="true">Hide Transcript</button>
+        <button type="button" id="toggle-rounding-button" aria-pressed="true">Rounding: ON</button>
+        <button type="button" id="custom-grades-button" class="fr-primary">Custom Grades</button>
+      </div>
+      <div id="fr-results">
+        <div class="fr-scroll"><table aria-labelledby="fr-title">
+          <thead><tr><th scope="col">Course name</th><th scope="col">Class average</th>
+            <th scope="col">Total marks</th><th scope="col">Obtained marks</th><th scope="col">Grade</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <footer>Semester GPA <output></output></footer>
+      </div>
+    </div>`;
+  body.before(root);
 
-  if (document.querySelector('#injected-support-image')) return;
+  const results = root.querySelector('#fr-results');
+  const rows = results.querySelector('tbody');
+  const gpa = results.querySelector('output');
+  const toggle = root.querySelector('#show-transcript-button');
+  const rounding = root.querySelector('#toggle-rounding-button');
+  const custom = root.querySelector('#custom-grades-button');
+  let roundUp = true;
+  let overrides = {};
+  let courses = [];
 
-  // Fix blue backgrounds in the original UI
-  const headTools = document.querySelector('.m-portlet__head-tools');
-  if (headTools) {
-    headTools.style.backgroundColor = 'transparent';
+  function readNumber(element, selector) {
+    return parseFloat(element.querySelector(selector)?.textContent);
   }
 
-  const headCaption = document.querySelector('.m-portlet__head-caption');
-  if (headCaption) {
-    headCaption.style.backgroundColor = 'transparent';
-  }
-  const imageContainer = document.createElement("div");
-  imageContainer.classList.add("extension-content");
-  imageContainer.style.margin = "0px 0";
-  imageContainer.style.textAlign = "center";
-  imageContainer.style.background = "var(--primary-bg)";
-  imageContainer.style.padding = "0px";
-  imageContainer.style.border = "none";
-  imageContainer.style.borderRadius = "0px";
+  function readCourses() {
+    const codes = new Set(Array.from(portlet.querySelectorAll('.m-portlet__head-tools .nav-link[href^="#"]'),
+      link => link.hash.slice(1)));
+    courses = [];
+    for (const code of codes) {
+      const pane = document.getElementById(code);
+      if (!pane || !Object.hasOwn(allCourses, code)) continue;
+      let total = 0;
+      let obtained = 0;
+      let average = 0;
+      for (const table of pane.querySelectorAll('.sum_table')) {
+        const totals = table.querySelector('[class*="totalColumn_"]');
+        if (!totals) continue;
+        const groupWeight = readNumber(totals, '.totalColweightage');
+        const groupScore = readNumber(totals, '.totalColObtMarks');
+        if (!Number.isFinite(groupWeight) || !Number.isFinite(groupScore)) continue;
+        total += groupWeight;
+        obtained += groupScore;
 
-  const supportImg = document.createElement("img");
-  supportImg.src = "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZGQwZTN0bmZ6dnFlNm52ZjZrZXF1ajdqeHl6bTRzNXNheTF4ZTBicSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/SgGORf2HB9tNMnbmzu/giphy.gif";
-  supportImg.alt = "Support us";
-  supportImg.id = "injected-support-image";
-  supportImg.style.display = "inline-block";
-  supportImg.style.width = "auto";
-  supportImg.style.height = "auto";
-  supportImg.style.background = "transparent";
-  supportImg.style.margin = "0 auto";
-  supportImg.style.verticalAlign = "middle";
-
-  imageContainer.appendChild(supportImg);
-  portlet.prepend(imageContainer);
-
-  function getExtensionUrl(path) {
-    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
-      return chrome.runtime.getURL(path);
-    }
-    if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getURL) {
-      return browser.runtime.getURL(path);
-    }
-    return path;
-  }
-
-  // Load CSS
-  if (!document.querySelector('link[href="styles.css"]')) {
-    const cssLink = document.createElement('link');
-    cssLink.href = getExtensionUrl('styles.css');
-    cssLink.rel = 'stylesheet';
-    document.head.appendChild(cssLink);
-  }
-
-  // Load font
-  if (!document.querySelector('#inter-font')) {
-    const fontLink = document.createElement('link');
-    fontLink.id = 'inter-font';
-    fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
-    fontLink.rel = 'stylesheet';
-    document.head.appendChild(fontLink);
-  }
-
-  // Define utility functions directly as fallback
-  const fallbackUtils = {
-    getLetter: (index) => {
-      if (index === 2) return 'F';
-      if (index === 3) return 'D';
-      if (index === 4) return 'D+';
-      if (index === 5) return 'C-';
-      if (index === 6) return 'C';
-      if (index === 7) return 'C+';
-      if (index === 8) return 'B-';
-      if (index === 9) return 'B';
-      if (index === 10) return 'B+';
-      if (index === 11) return 'A-';
-      if (index === 12) return 'A';
-      return 'A+';
-    },
-    calculateAbsoluteGrade: (percentage) => {
-      if (percentage >= 90) return "A+";
-      if (percentage >= 86) return "A";
-      if (percentage >= 82) return "A-";
-      if (percentage >= 78) return "B+";
-      if (percentage >= 74) return "B";
-      if (percentage >= 70) return "B-";
-      if (percentage >= 66) return "C+";
-      if (percentage >= 62) return "C";
-      if (percentage >= 58) return "C-";
-      if (percentage >= 54) return "D+";
-      if (percentage >= 50) return "D";
-      return "F";
-    },
-    getGradePoints: (grade) => {
-      const gradePoints = {
-        "A+": 4.0, "A": 4.0, "A-": 3.67,
-        "B+": 3.33, "B": 3.0, "B-": 2.67,
-        "C+": 2.33, "C": 2.0, "C-": 1.67,
-        "D+": 1.33, "D": 1.0, "F": 0
-      };
-      return gradePoints[grade] || 0;
-    },
-    getGradeClass: (grade) => {
-      return `grade-${grade.replace('+', 'plus').replace('-', 'minus')}`;
-    },
-    getGrade: (mca, score) => {
-      const ret = ['?', '?', '?'];
-      if (isNaN(mca) || isNaN(score)) return ret;
-
-      mca = Math.round(mca);
-      score = Math.round(score);
-
-      if (score < 30) {
-        ret[0] = 'F';
-        return ret;
-      }
-
-      const percentage = (score / 100) * 100;
-      ret[0] = this.calculateAbsoluteGrade(percentage);
-      return ret;
-    },
-  };
-
-  function loadUtils() {
-    return new Promise((resolve) => {
-      if (window.gradeUtils && typeof window.gradeUtils.getGrade === 'function') {
-        return resolve(window.gradeUtils);
-      }
-
-      const script = document.createElement('script');
-      script.src = getExtensionUrl('utils.js');
-
-      script.onload = function() {
-        if (window.gradeUtils && typeof window.gradeUtils.getGrade === 'function') {
-          resolve(window.gradeUtils);
-        } else {
-          console.error('Utils loaded but getGrade missing');
-          resolve(fallbackUtils);
+        let rowWeights = 0;
+        let weightedAverage = 0;
+        for (const row of table.querySelectorAll('.calculationrow')) {
+          const weight = readNumber(row, '.weightage');
+          const mean = readNumber(row, '.AverageMarks');
+          const max = readNumber(row, '.GrandTotal');
+          if (!(weight > 0 && max > 0 && Number.isFinite(mean))) continue;
+          rowWeights += weight;
+          weightedAverage += mean / max * weight;
         }
-      };
-
-      script.onerror = function() {
-        console.warn('Failed to load utils.js, using fallback');
-        resolve(fallbackUtils);
-      };
-
-      document.head.appendChild(script);
-    });
+        if (rowWeights) average += weightedAverage / rowWeights * groupWeight;
+      }
+      courses.push({ ...allCourses[code], code, total, obtained, average });
+    }
   }
 
-  // Dark mode is now the only theme — no toggle needed
+  function render() {
+    let credits = 0;
+    let points = 0;
+    rows.innerHTML = courses.map(course => {
+      const score = roundUp ? Math.ceil(course.obtained) : course.obtained;
+      const percent = course.total ? score / course.total * 100 : 0;
+      const mean = course.total ? course.average / course.total * 100 : 0;
+      const grade = overrides[course.code] || (course.grading === 'Absolute'
+        ? window.gradeUtils.calculateAbsoluteGrade(percent)
+        : window.gradeUtils.getGrade(Math.round(mean), Math.round(percent))[0]);
+      credits += course.credits;
+      points += window.gradeUtils.getGradePoints(grade) * course.credits;
+      return `<tr><th scope="row">${course.name}</th><td>${course.average.toFixed(2)}</td>
+        <td>${Number(course.total.toFixed(2))}</td><td>${score.toFixed(2)}</td><td>${grade}</td></tr>`;
+    }).join('') || '<tr><td class="fr-empty" colspan="5">No registered courses found.</td></tr>';
+    gpa.textContent = credits ? (points / credits).toFixed(2) : '—';
+  }
 
-  // Main initialization
-  loadUtils().then((utils) => {
-    window.gradeUtils = utils;
-    init();
-  }).catch(error => {
-    console.error('Utils loading failed completely:', error);
+  function refresh() {
+    readCourses();
+    render();
+  }
+
+  toggle.addEventListener('click', () => {
+    results.hidden = !results.hidden;
+    toggle.textContent = results.hidden ? 'Show Transcript' : 'Hide Transcript';
+    toggle.setAttribute('aria-expanded', String(!results.hidden));
+    if (!results.hidden) refresh();
   });
 
-  function init() {
-    let shouldRoundUp = true;
-    let panelVisible = false;
-    let stopAutoClick = false;
-    let selectedCourse = null;
-    let allCourseData = [];
-    let panelContainer = null;
-    let courseListEl = null;
-    let contentEl = null;
-    let summaryCardEl = null;
-    let searchInput = null;
-    const LAST_COURSE_KEY = 'flexrizz_last_course';
+  rounding.addEventListener('click', () => {
+    roundUp = !roundUp;
+    rounding.textContent = `Rounding: ${roundUp ? 'ON' : 'OFF'}`;
+    rounding.setAttribute('aria-pressed', String(roundUp));
+    render();
+  });
 
-    // Complete database of all courses
-    const allCourses = {
-      "CL1002": { name: "PF Lab", grading: "Absolute", credits: 1, semester: 1 },
-      "CS1002": { name: "PF", grading: "Absolute", credits: 3, semester: 1 },
-      "CL1000": { name: "IICT", grading: "Absolute", credits: 1, semester: 1 },
-      "NS1001": { name: "Applied Physics", grading: "Relative", credits: 3, semester: 1 },
-      "MT1003": { name: "Calculus", grading: "Relative", credits: 3, semester: 1 },
-      "SS1012": { name: "Functional English", grading: "Relative", credits: 2, semester: 1 },
-      "SL1012": { name: "Functional English Lab", grading: "Relative", credits: 1, semester: 1 },
-      "SS1013": { name: "ICP", grading: "Relative", credits: 2, semester: 1 },
-
-      "CL1004": { name: "OOP Lab", grading: "Absolute", credits: 1, semester: 2 },
-      "CS1004": { name: "OOP", grading: "Absolute", credits: 3, semester: 2 },
-      "EE1005": { name: "DLD", grading: "Absolute", credits: 3, semester: 2 },
-      "EL1005": { name: "DLD Lab", grading: "Absolute", credits: 1, semester: 2 },
-      "MT1008": { name: "Multivariable Calculus", grading: "Relative", credits: 3, semester: 2 },
-      "SS2043": { name: "Civics", grading: "Relative", credits: 2, semester: 2 },
-      "SS1007": { name: "Islamic Studies", grading: "Relative", credits: 2, semester: 2 },
-      "SS1014": { name: "Expo", grading: "Relative", credits: 2, semester: 2 },
-      "SL1014": { name: "Expo Lab", grading: "Relative", credits: 1, semester: 2 },
-      "CS2001": { name: "Data Structures", grading: "Absolute", credits: 3, semester: 3 },
-      "CL2001": { name: "Data Structures Lab", grading: "Absolute", credits: 1, semester: 3 },
-      "MT1004": { name: "Linear Algebra", grading: "Relative", credits: 3, semester: 3 },
-      "MG1009": { name: "Fundamentals of Mgmt (Elective)", grading: "Relative", credits: 2, semester: 3 },
-      "CS1005": { name: "Discrete Structures", grading: "Absolute", credits: 3, semester: 3 },
-      "CS3005": { name: "Theory of Automata", grading: "Absolute", credits: 3, semester: 3 },
-      "EE2003": { name: "COAL", grading: "Absolute", credits: 3, semester: 3 },
-      "EL2003": { name: "COAL Lab", grading: "Absolute", credits: 1, semester: 3 },
-      "SS2050": { name: "Organizational Behavior (Elective)", grading: "Relative", credits: 2, semester: 3 },
-      "MG2002": { name: "Engineering Economics (Elective)", grading: "Relative", credits: 2, semester: 3 },
-      "DS2001": { name: "Introduction to Data Science", grading: "Absolute", credits: 3, semester: 3 },
-      "DL2001": { name: "Introduction to Data Science Lab", grading: "Absolute", credits: 1, semester: 3 },
-      "MT2005": { name: "Probability and Statistics", grading: "Relative", credits: 3, semester: 4 },
-      "SS2044": { name: "International Relations", grading: "Relative", credits: 2, semester: 3 },
-      "AI2002": { name: "AI", grading: "Absolute", credits: 3, semester: 4 },
-      "AL2002": { name: "AI Lab", grading: "Absolute", credits: 1, semester: 4 },
-      "CL2005": { name: "DB Lab", grading: "Absolute", credits: 1, semester: 4 },
-      "CL2006": { name: "OS Lab", grading: "Absolute", credits: 1, semester: 4 },
-      "CS2005": { name: "DB", grading: "Absolute", credits: 3, semester: 4 },
-      "CS2006": { name: "OS", grading: "Absolute", credits: 3, semester: 4 },
-      "CS3004": { name: "SDA", grading: "Relative", credits: 3, semester: 4 },
-      "SS1015": { name: "Pakistan Studies", grading: "Absolute", credits: 3, semester: 4 },
-      "CL3001": { name: "CN Lab", grading: "Relative", credits: 1, semester: 5 },
-      "CS2009": { name: "DAA", grading: "Absolute", credits: 3, semester: 5 },
-      "CS3001": { name: "Computer Networks", grading: "Absolute", credits: 3, semester: 5 },
-      "CS3014": { name: "AHCI", grading: "Absolute", credits: 3, semester: 5 },
-      "EE3009": { name: "Computer Architecture", grading: "Absolute", credits: 3, semester: 5 },
-      "SS2012": { name: "TBW", grading: "Relative", credits: 3, semester: 5 },
-    };
-    const assessmentNameMapping = {
-      'Assignment': 'Assignment',
-      'Quiz': 'Quiz',
-      'Sessional-I': 'Sessional I',
-      'Sessional-II': 'Sessional II',
-      'Lab Work': 'Lab Work',
-      'Project': 'Project',
-      'Final': 'Final',
-    };
-
-    function getAssessmentType(table) {
-      const headerCells = table.querySelectorAll('th');
-      for (const th of headerCells) {
-        const text = th.textContent.trim().toLowerCase();
-        for (const [key, name] of Object.entries(assessmentNameMapping)) {
-          if (text.includes(key.toLowerCase())) return name;
-        }
-      }
-      return null;
+  custom.addEventListener('click', () => {
+    if (Object.keys(overrides).length) {
+      overrides = {};
+      custom.textContent = 'Custom Grades';
+      render();
+      return;
     }
 
-    function getAssessmentName(row, table, rowIdx) {
-      const button = row.querySelector('button.btn.btn-link[data-target]');
-      if (button) {
-        const dataTarget = button.getAttribute('data-target');
-        const targetParts = dataTarget.replace('#', '').split('-');
-        const suffix = targetParts.pop();
-        const numberMatch = suffix.match(/(\d+)$/);
-        const num = numberMatch ? numberMatch[1] : null;
-        const rawType = num ? suffix.replace(num, '') : suffix;
-        const displayName = assessmentNameMapping[rawType] || rawType;
-        return num ? `${displayName} #${num}` : displayName;
-      }
-
-      const assessmentEl = row.querySelector('.assessmentName');
-      if (assessmentEl) return assessmentEl.textContent.trim();
-
-      if (table) {
-        const typeName = getAssessmentType(table);
-        if (typeName) return `${typeName} #${rowIdx}`;
-      }
-
-      return 'Assessment';
-    }
-
-    function detectRegisteredCourses() {
-      const registeredCourses = {};
-      const courseTabs = document.querySelectorAll('.m-portlet__head-tools .nav-link.m-tabs__link');
-      courseTabs.forEach(tab => {
-        const href = tab.getAttribute('href');
-        if (href && href.startsWith('#')) {
-          const courseCode = href.substring(1);
-          if (allCourses[courseCode]) {
-            registeredCourses[courseCode] = allCourses[courseCode];
-          }
-        }
-      });
-      return registeredCourses;
-    }
-
-    const detectCurrentSemester = () => {
-      const semesterDropdown = document.querySelector('select#SemId');
-      if (!semesterDropdown) return 1;
-      const selectedOption = semesterDropdown.options[semesterDropdown.selectedIndex];
-      const semesterText = selectedOption.textContent.trim();
-      const semesterMap = {
-        'Fall 2024': 1, 'Spring 2025': 2, 'Fall 2025': 3, 'Spring 2026': 4,
-      };
-      return semesterMap[semesterText] || 1;
-    };
-
-    let currentSemester = detectCurrentSemester();
-    let courses = detectRegisteredCourses();
-
-    function loadHtml2Pdf() {
-      return new Promise((resolve, reject) => {
-        if (typeof html2pdf !== "undefined") {
-          return resolve();
-        }
-        const script = document.createElement('script');
-        script.src = 'https://unpkg.com/html2pdf.js@0.9.2/dist/html2pdf.bundle.min.js';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Failed to load html2pdf.js"));
-        document.head.appendChild(script);
-      });
-    }
-
-    function collectCourseData(code) {
-      const gradingType = courses[code].grading;
-      const credits = courses[code].credits;
-      const courseLink = document.querySelector(`a.nav-link[href="#${code}"]`);
-      if (!courseLink) return null;
-
-      courseLink.click();
-      const activeDiv = document.querySelector('.tab-pane.active');
-      if (!activeDiv) return null;
-
-      let totalWeightage = 0;
-      let totalObtMarks = 0;
-      let totalAverage = 0;
-      let assessmentDetails = [];
-
-      const tables = activeDiv.querySelectorAll('.sum_table');
-      tables.forEach((table) => {
-        let rowCalculatedAverage = 0;
-        let tableWeightageSum = 0;
-
-        const rows = table.querySelectorAll('.calculationrow');
-        let rowIdx = 0;
-        rows.forEach((row) => {
-          rowIdx++;
-          const assessmentName = getAssessmentName(row, table, rowIdx);
-          const weightRow = row.querySelector('.weightage');
-          const averageRow = row.querySelector('.AverageMarks');
-          const totalMarksRow = row.querySelector('.GrandTotal');
-          const obtMarksRow = row.querySelector('.ObtMarks');
-
-          if (!weightRow || !averageRow || !totalMarksRow || !obtMarksRow ||
-            weightRow.textContent.trim() === "0" ||
-            totalMarksRow.textContent.trim() === "0") {
-            return;
-          }
-
-          const weight = parseFloat(weightRow.textContent);
-          const average = parseFloat(averageRow.textContent);
-          const total = parseFloat(totalMarksRow.textContent);
-          const obt = parseFloat(obtMarksRow.textContent);
-
-          tableWeightageSum += weight;
-          rowCalculatedAverage += (average / total) * weight;
-
-          assessmentDetails.push({
-            name: assessmentName,
-            weight: weight,
-            classAverage: average,
-            totalMarks: total,
-            yourScore: obt,
-            percentage: (obt / total) * 100,
-            classAveragePercentage: (average / total) * 100
-          });
-        });
-
-        const totalSection = table.querySelector('[class*="totalColumn_"]');
-        if (totalSection) {
-          const colWeightage = totalSection.querySelector('.totalColweightage');
-          if (colWeightage && tableWeightageSum !== 0 && rowCalculatedAverage !== 0) {
-            rowCalculatedAverage = (rowCalculatedAverage / tableWeightageSum) * parseFloat(colWeightage.textContent);
-            totalAverage += rowCalculatedAverage;
-          }
-
-          const colObtMarks = totalSection.querySelector('.totalColObtMarks');
-          if (colWeightage && colObtMarks) {
-            totalWeightage += parseFloat(colWeightage.textContent);
-            totalObtMarks += parseFloat(colObtMarks.textContent);
-          }
-        }
-      });
-
-      const finalCalculateAverage = isNaN(totalAverage) ? 0 : totalAverage;
-      const finalMarks = shouldRoundUp ? Math.ceil(totalObtMarks) : totalObtMarks;
-
-      let grade = "I";
-      if (gradingType === "Absolute") {
-        const percentage = totalWeightage > 0 ? (finalMarks / totalWeightage) * 100 : 0;
-        grade = window.gradeUtils.calculateAbsoluteGrade(percentage);
-      } else if (gradingType === "Relative") {
-        const percentage = totalWeightage > 0 ? Math.round((finalMarks / totalWeightage) * 100) : 0;
-        const mca = totalWeightage > 0 ? Math.round((totalAverage / totalWeightage) * 100) : 0;
-        grade = window.gradeUtils.getGrade(mca, percentage)[0];
-      }
-
-      return {
-        code,
-        name: courses[code].name,
-        gradingType,
-        credits,
-        classAverage: finalCalculateAverage,
-        yourScore: finalMarks,
-        totalMarks: totalWeightage,
-        grade,
-        assessments: assessmentDetails,
-        percentage: totalWeightage > 0 ? (finalMarks / totalWeightage) * 100 : 0
-      };
-    }
-
-    function computeAllCourseData() {
-      allCourseData = [];
-      Object.keys(courses).forEach((code) => {
-        const data = collectCourseData(code);
-        if (data) allCourseData.push(data);
-      });
-    }
-
-    function getSavedLastCourse() {
-      try {
-        return localStorage.getItem(LAST_COURSE_KEY);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveLastCourse(code) {
-      try {
-        localStorage.setItem(LAST_COURSE_KEY, code);
-      } catch (e) { }
-    }
-
-    function renderSummaryCard() {
-      if (!summaryCardEl) return;
-      let totalCredits = 0;
-      let totalGradePoints = 0;
-      allCourseData.forEach(c => {
-        totalCredits += c.credits;
-        totalGradePoints += window.gradeUtils.getGradePoints(c.grade) * c.credits;
-      });
-      const sgpa = totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : 'N/A';
-      summaryCardEl.innerHTML = `
-        <div class="fr-summary-card-title">Semester Overview</div>
-        <div class="fr-summary-card-values">
-          <div class="fr-summary-item">
-            <span class="fr-summary-label">SGPA</span>
-            <span class="fr-summary-value">${sgpa}</span>
-          </div>
-          <div class="fr-summary-item">
-            <span class="fr-summary-label">Total Credits</span>
-            <span class="fr-summary-value">${totalCredits}</span>
-          </div>
-          <div class="fr-summary-item">
-            <span class="fr-summary-label">Courses</span>
-            <span class="fr-summary-value">${allCourseData.length}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderCourseList(filterText) {
-      if (!courseListEl) return;
-      courseListEl.innerHTML = '';
-      const filter = (filterText || '').toLowerCase();
-      const filtered = allCourseData.filter(c => {
-        if (!filter) return true;
-        return c.code.toLowerCase().includes(filter) || c.name.toLowerCase().includes(filter);
-      });
-
-      if (filtered.length === 0) {
-        courseListEl.innerHTML = '<div class="fr-empty-state"><span class="fr-empty-state-text">No courses found</span></div>';
-        return;
-      }
-
-      filtered.forEach(c => {
-        const item = document.createElement('button');
-        item.className = 'fr-course-item' + (selectedCourse === c.code ? ' active' : '');
-        item.setAttribute('role', 'option');
-        item.setAttribute('tabindex', '0');
-        item.setAttribute('aria-selected', selectedCourse === c.code ? 'true' : 'false');
-        item.dataset.code = c.code;
-
-        const gradeClass = window.gradeUtils.getGradeClass(c.grade);
-        item.innerHTML = `
-          <div class="fr-course-item-info">
-            <span class="fr-course-item-code">${c.code}</span>
-            <span class="fr-course-item-name">${c.name}</span>
-          </div>
-          <span class="fr-course-item-grade ${gradeClass}">${c.grade}</span>
-        `;
-
-        item.addEventListener('click', () => selectCourse(c.code));
-        item.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectCourse(c.code);
-          }
-        });
-
-        courseListEl.appendChild(item);
-      });
-    }
-
-    function renderCourseContent(code) {
-      if (!contentEl) return;
-      const data = allCourseData.find(c => c.code === code);
-      if (!data) {
-        contentEl.innerHTML = '<div class="fr-empty-state"><span class="fr-empty-state-text">No marks available yet</span></div>';
-        return;
-      }
-
-      const gradeClass = window.gradeUtils.getGradeClass(data.grade);
-      let html = `
-        <div class="fr-cards-header">
-          <div>
-            <h3 class="fr-cards-course-title">${data.name} <span class="${gradeClass}">(${data.grade})</span></h3>
-            <div class="fr-cards-course-meta">${data.code} — ${data.credits} credits — ${data.gradingType}</div>
-          </div>
-        </div>
-      `;
-
-      if (data.assessments.length === 0) {
-        html += '<div class="fr-empty-state"><span class="fr-empty-state-text">No marks available yet</span></div>';
-      } else {
-        const typeCounters = {};
-        const grouped = {};
-        data.assessments.forEach(a => {
-          const typeName = a.name.replace(/\s*#\d+$/, '').trim();
-          if (!grouped[typeName]) grouped[typeName] = [];
-          grouped[typeName].push(a);
-        });
-
-        const typeOrder = ['Assignment', 'Quiz', 'Sessional I', 'Sessional II', 'Lab Work', 'Project', 'Final'];
-        const sortedTypes = Object.keys(grouped).sort((a, b) => {
-          const ai = typeOrder.indexOf(a);
-          const bi = typeOrder.indexOf(b);
-          return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-        });
-
-        sortedTypes.forEach(type => {
-          const items = grouped[type];
-          const totalWeight = items.reduce((s, a) => s + a.weight, 0);
-          const totalObt = items.reduce((s, a) => s + a.yourScore, 0);
-          const totalMax = items.reduce((s, a) => s + a.totalMarks, 0);
-
-          html += `<div class="fr-card-group">`;
-          html += `<div class="fr-card-group-header">${type} <span class="fr-card-group-total">${totalObt.toFixed(1)} / ${totalMax.toFixed(1)}</span></div>`;
-          html += `<div class="fr-cards-grid">`;
-
-          items.forEach((a) => {
-            html += `
-              <div class="fr-card" role="group" aria-label="${a.name}">
-                <div class="fr-card-label">${a.name}</div>
-                <div class="fr-card-value">${a.yourScore.toFixed(1)} / ${a.totalMarks.toFixed(1)}</div>
-                <div class="fr-card-sub">Avg: ${a.classAverage.toFixed(1)} — Weight: ${a.weight.toFixed(1)}%</div>
-              </div>
-            `;
-          });
-
-          const totalPct = totalMax > 0 ? ((totalObt / totalMax) * 100).toFixed(1) : '0.0';
-          html += `
-            <div class="fr-card fr-card-total" role="group" aria-label="${type} total">
-              <div class="fr-card-label">${type} Total</div>
-              <div class="fr-card-value">${totalObt.toFixed(1)} / ${totalMax.toFixed(1)}</div>
-              <div class="fr-card-sub">${totalPct}% — Weight: ${totalWeight.toFixed(1)}%</div>
-            </div>
-          `;
-
-          html += `</div></div>`;
-        });
-
-        html += `
-          <div class="fr-total-row">
-            <span class="fr-total-label">Total</span>
-            <span class="fr-total-value">${data.yourScore.toFixed(1)} / ${data.totalMarks.toFixed(1)}</span>
-            <span class="fr-total-sub">${data.percentage.toFixed(1)}%</span>
-          </div>
-        `;
-      }
-
-      contentEl.innerHTML = html;
-    }
-
-    function selectCourse(code) {
-      selectedCourse = code;
-      saveLastCourse(code);
-      renderCourseList(searchInput ? searchInput.value : '');
-      renderCourseContent(code);
-    }
-
-    function createPanel(recompute = true) {
-      const existingPanel = portlet.querySelector('.fr-panel');
-      if (existingPanel) existingPanel.remove();
-
-      stopAutoClick = false;
-      if (recompute) computeAllCourseData();
-
-      panelContainer = document.createElement('div');
-      panelContainer.className = 'fr-panel';
-
-      const sidebar = document.createElement('div');
-      sidebar.className = 'fr-course-sidebar';
-
-      const sidebarHeader = document.createElement('div');
-      sidebarHeader.className = 'fr-course-sidebar-header';
-
-      searchInput = document.createElement('input');
-      searchInput.type = 'text';
-      searchInput.className = 'fr-search';
-      searchInput.placeholder = 'Search courses...';
-      searchInput.setAttribute('aria-label', 'Search courses');
-      searchInput.addEventListener('input', () => {
-        renderCourseList(searchInput.value);
-      });
-
-      if (allCourseData.length > 6) {
-        sidebarHeader.appendChild(searchInput);
-      }
-
-      courseListEl = document.createElement('div');
-      courseListEl.className = 'fr-course-list';
-      courseListEl.setAttribute('role', 'listbox');
-      courseListEl.setAttribute('aria-label', 'Course list');
-
-      sidebar.appendChild(sidebarHeader);
-      sidebar.appendChild(courseListEl);
-
-      const contentArea = document.createElement('div');
-      contentArea.className = 'fr-content';
-
-      summaryCardEl = document.createElement('div');
-      summaryCardEl.className = 'fr-summary-card';
-      contentArea.appendChild(summaryCardEl);
-
-      contentEl = document.createElement('div');
-      contentArea.appendChild(contentEl);
-
-      panelContainer.appendChild(sidebar);
-      panelContainer.appendChild(contentArea);
-
-      const portletBody = portlet.querySelector('.m-portlet__body');
-      if (portletBody) {
-        portlet.insertBefore(panelContainer, portletBody);
-      }
-
-      renderSummaryCard();
-
-      const savedCode = getSavedLastCourse();
-      if (savedCode && allCourseData.find(c => c.code === savedCode)) {
-        selectedCourse = savedCode;
-      } else if (allCourseData.length > 0) {
-        selectedCourse = allCourseData[0].code;
-      }
-
-      renderCourseList('');
-      if (selectedCourse) {
-        renderCourseContent(selectedCourse);
-      } else {
-        contentEl.innerHTML = '<div class="fr-empty-state"><span class="fr-empty-state-text">No marks available yet</span></div>';
-      }
-    }
-
-    function showToast(message, isSuccess = true) {
-      const toast = document.createElement('div');
-      toast.className = `toast-notification ${isSuccess ? 'toast-success' : 'toast-error'}`;
-
-      Object.assign(toast.style, {
-        position: 'fixed',
-        bottom: '24px',
-        left: '24px',
-        maxWidth: 'calc(100% - 48px)',
-        padding: '12px 20px',
-        borderRadius: 'var(--border-radius)',
-        color: 'var(--text-light)',
-        zIndex: '10000',
-        opacity: '0',
-        transition: 'opacity 0.2s ease',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        pointerEvents: 'none',
-        background: isSuccess ? 'var(--success-color)' : 'var(--danger-color)'
-      });
-
-      const icon = document.createElement('span');
-      icon.innerHTML = isSuccess ? '\u2713' : '\u2717';
-      icon.style.fontWeight = 'bold';
-      icon.style.fontSize = '1em';
-      toast.appendChild(icon);
-
-      const messageEl = document.createElement('span');
-      messageEl.textContent = message;
-      toast.appendChild(messageEl);
-
-      document.body.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '1';
-        toast.style.pointerEvents = 'auto';
-      }, 10);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => {
-          toast.remove();
-        }, 200);
-      }, 3000);
-    }
-
-    const createToggleButtons = () => {
-      const existingContainer = portlet.querySelector('.toggle-container');
-      if (existingContainer) return;
-
-      const container = document.createElement('div');
-      container.className = 'toggle-container';
-
-      const transcriptButton = document.createElement('button');
-      transcriptButton.id = 'show-transcript-button';
-      transcriptButton.className = 'modern-btn';
-      transcriptButton.innerHTML = `${panelVisible ? 'Hide' : 'Show'} Transcript`;
-
-      const transcriptStatus = document.createElement('span');
-      transcriptStatus.className = `status-indicator ${panelVisible ? 'status-on' : 'status-off'}`;
-      transcriptButton.appendChild(transcriptStatus);
-
-      const roundingButton = document.createElement('button');
-      roundingButton.id = 'toggle-rounding-button';
-      roundingButton.className = 'modern-btn';
-      roundingButton.innerHTML = `Rounding: ${shouldRoundUp ? 'ON' : 'OFF'}`;
-
-      const roundingStatus = document.createElement('span');
-      roundingStatus.className = `status-indicator ${shouldRoundUp ? 'status-on' : 'status-off'}`;
-      roundingButton.appendChild(roundingStatus);
-
-      const customGradesButton = document.createElement('button');
-      customGradesButton.id = 'custom-grades-button';
-      customGradesButton.className = 'modern-btn';
-      customGradesButton.innerHTML = 'Custom Grades';
-      const customGradesStatus = document.createElement('span');
-      customGradesStatus.className = 'status-indicator status-off';
-      customGradesButton.appendChild(customGradesStatus);
-
-      let customGradesActive = false;
-      let currentCustomGrades = {};
-
-      const updateSGPA = () => {
-        renderSummaryCard();
-      };
-
-      const resetToCalculatedGrades = () => {
-        customGradesActive = false;
-        currentCustomGrades = {};
-        customGradesStatus.className = 'status-indicator status-off';
-        customGradesButton.innerHTML = 'Custom Grades';
-        customGradesButton.classList.remove('active');
-
-        if (panelVisible) {
-          createPanel();
-        }
-      };
-
-
-      transcriptButton.addEventListener('click', () => {
-        const existingPanel = portlet.querySelector('.fr-panel');
-        if (existingPanel) {
-          if (existingPanel.style.display === 'none') {
-            existingPanel.style.display = 'flex';
-            transcriptButton.innerHTML = 'Hide Transcript';
-            transcriptStatus.className = 'status-indicator status-on';
-            panelVisible = true;
-          } else {
-            existingPanel.style.display = 'none';
-            transcriptButton.innerHTML = 'Show Transcript';
-            transcriptStatus.className = 'status-indicator status-off';
-            panelVisible = false;
-          }
-        } else {
-          createPanel();
-          transcriptButton.innerHTML = 'Hide Transcript';
-          transcriptStatus.className = 'status-indicator status-on';
-          panelVisible = true;
-        }
-      });
-
-      roundingButton.addEventListener('click', () => {
-        shouldRoundUp = !shouldRoundUp;
-        roundingButton.innerHTML = `Rounding: ${shouldRoundUp ? 'ON' : 'OFF'}`;
-        roundingStatus.className = `status-indicator ${shouldRoundUp ? 'status-on' : 'status-off'}`;
-
-        if (panelVisible) {
-          computeAllCourseData();
-          renderSummaryCard();
-          if (selectedCourse) renderCourseContent(selectedCourse);
-        }
-      });
-
-      customGradesButton.addEventListener('click', () => {
-        if (customGradesActive) {
-          resetToCalculatedGrades();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-labelledby', 'fr-dialog-title');
+    dialog.innerHTML = `<form>
+      <h3 id="fr-dialog-title">Custom Grades</h3>
+      <p>Leave a course blank to use its calculated grade.</p>
+      <div class="fr-inputs">${courses.map(course => `
+        <label>${course.name} (${course.code})
+          <input name="${course.code}" placeholder="Auto" maxlength="2" autocomplete="off">
+        </label>`).join('')}</div>
+      <div class="fr-actions"><button type="button">Cancel</button>
+        <button class="fr-primary" type="submit">Apply</button></div></form>`;
+    root.appendChild(dialog);
+    const form = dialog.querySelector('form');
+    form.addEventListener('input', event => event.target.setCustomValidity(''));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const grades = {};
+      for (const input of form.querySelectorAll('input')) {
+        const grade = input.value.trim().toUpperCase();
+        if (!grade) continue;
+        if (!/^(A[+-]?|B[+-]?|C[+-]?|D\+?|F)$/.test(grade)) {
+          input.setCustomValidity('Enter a grade from A+ to F, or leave blank for Auto.');
+          input.reportValidity();
           return;
         }
-
-        const modal = document.createElement('div');
-        modal.className = 'custom-grades-modal';
-        Object.assign(modal.style, {
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          backgroundColor: 'var(--card-bg)',
-          border: '1px solid var(--border-color)',
-          padding: '20px',
-          zIndex: '1000',
-          width: 'min(90vw, 800px)',
-          maxHeight: '70vh',
-          overflowY: 'auto',
-          color: 'var(--text-primary)',
-          fontFamily: 'var(--font-family)',
-          display: 'grid',
-          gridTemplateRows: 'auto 1fr auto',
-          gap: '15px',
-          borderRadius: 'var(--border-radius)'
-        });
-
-        modal.innerHTML = `
-                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <h3 style="margin: 0; color: var(--primary-color); font-size: 1.3rem;">
-                            Custom Grades
-                        </h3>
-                        <p style="margin: 5px 0 0; color: var(--text-secondary); font-size: 0.85rem;">
-                            Enter custom grades for each course
-                        </p>
-                    </div>
-                    
-                    <div class="grade-inputs-container" style="overflow-y: auto; padding-right: 5px;">
-                        <div class="grade-inputs-grid" style="
-                            display: grid;
-                            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-                            gap: 12px;
-                            align-items: center;
-                        ">
-                            ${Object.entries(courses).map(([code, course]) => `
-                                <div class="grade-input-row" style="display: flex; align-items: center; gap: 10px;">
-                                    <label style="color: var(--text-primary); font-size: 0.9rem; min-width: 120px;">
-                                        ${course.name} (${code}):
-                                    </label>
-                                    <input type="text" class="grade-input" id="${code}-grade" 
-                                           placeholder="${currentCustomGrades[code] || 'Auto'}"
-                                           value="${currentCustomGrades[code] || ''}"
-                                           style="
-                                               background: var(--card-bg); 
-                                               border: 1px solid var(--border-color); 
-                                               color: var(--text-primary); 
-                                               padding: 8px 12px; 
-                                               width: 100%;
-                                               text-align: center; 
-                                               border-radius: var(--border-radius-sm); 
-                                               font-family: var(--font-family); 
-                                               font-weight: 500;
-                                           ">
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                    
-                    <div class="modal-actions" style="
-                        display: flex;
-                        justify-content: flex-end;
-                        gap: 12px;
-                        padding-top: 10px;
-                        border-top: 1px solid var(--border-color);
-                    ">
-                        <button id="cancel-custom-grades" class="modern-btn secondary" style="padding: 8px 16px;">
-                            Cancel
-                        </button>
-                        <button id="apply-custom-grades" class="modern-btn" style="padding: 8px 16px;">
-                            Apply
-                        </button>
-                    </div>
-                `;
-
-        document.body.appendChild(modal);
-
-        const backdrop = document.createElement('div');
-        backdrop.className = 'modal-backdrop';
-        Object.assign(backdrop.style, {
-          position: 'fixed',
-          top: '0',
-          left: '0',
-          right: '0',
-          bottom: '0',
-          background: 'rgba(0, 0, 0, 0.5)',
-          zIndex: '999'
-        });
-        document.body.appendChild(backdrop);
-
-        const firstInput = modal.querySelector('.grade-input');
-        if (firstInput) firstInput.focus();
-
-        const applyBtn = modal.querySelector('#apply-custom-grades');
-        const cancelBtn = modal.querySelector('#cancel-custom-grades');
-
-        applyBtn.addEventListener('click', () => {
-          currentCustomGrades = {};
-          Object.keys(courses).forEach(code => {
-            const input = modal.querySelector(`#${code}-grade`);
-            if (input && input.value.trim() !== '') {
-              currentCustomGrades[code] = input.value.trim().toUpperCase();
-            }
-          });
-
-          if (panelVisible) {
-            allCourseData.forEach(c => {
-              if (currentCustomGrades[c.code]) {
-                c.grade = currentCustomGrades[c.code];
-              }
-            });
-            renderSummaryCard();
-            if (selectedCourse) renderCourseContent(selectedCourse);
-          }
-
-          customGradesActive = Object.keys(currentCustomGrades).length > 0;
-          customGradesStatus.className = `status-indicator ${customGradesActive ? 'status-on' : 'status-off'}`;
-          customGradesButton.innerHTML = customGradesActive ? 'Reset Grades' : 'Custom Grades';
-          if (customGradesActive) customGradesButton.classList.add('active');
-
-          modal.remove();
-          backdrop.remove();
-        });
-
-        cancelBtn.addEventListener('click', () => {
-          modal.remove();
-          backdrop.remove();
-        });
-
-        backdrop.addEventListener('click', () => {
-          modal.remove();
-          backdrop.remove();
-        });
-
-        document.addEventListener('keydown', function handleKeyDown(e) {
-          if (e.key === 'Escape') {
-            modal.remove();
-            backdrop.remove();
-            document.removeEventListener('keydown', handleKeyDown);
-          }
-        });
-      });
-
-
-      container.appendChild(transcriptButton);
-      container.appendChild(roundingButton);
-      container.appendChild(customGradesButton);
-
-      const portletBody = portlet.querySelector('.m-portlet__body');
-      if (portletBody) {
-        portlet.insertBefore(container, portletBody);
+        grades[input.name] = grade;
       }
-    };
+      overrides = grades;
+      custom.textContent = Object.keys(grades).length ? 'Reset Grades' : 'Custom Grades';
+      render();
+      dialog.close();
+    });
+    dialog.querySelector('button[type="button"]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      custom.focus();
+    }, { once: true });
+    dialog.showModal();
+  });
 
-    createToggleButtons();
-  }
-
+  refresh();
+  // Some semesters populate marks after the portal has rendered its course tabs.
+  new MutationObserver(() => {
+    if (!results.hidden) refresh();
+  }).observe(body, { childList: true, characterData: true, subtree: true });
 })();

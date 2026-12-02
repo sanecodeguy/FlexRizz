@@ -1,62 +1,39 @@
-// contentLoader.js
 (async function() {
-  const GITHUB_BASE = 'https://raw.githubusercontent.com/sanecodeguy/FlexRizz/main/';
-  const CACHE_BUSTER = `?t=${Date.now()}`;
+  if (!location.pathname.startsWith('/Student/StudentMarks')) return;
+  // Both the manifest and the browser action can start this loader.
+  if (window.flexRizzLoading || document.getElementById('show-transcript-button')) return;
+  window.flexRizzLoading = true;
 
-  const fontLink = document.createElement('link');
-  fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
-  fontLink.rel = 'stylesheet';
-  document.head.appendChild(fontLink);
-
-  async function loadRemoteResource(url) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Failed to load: ${url}`);
-      return await response.text();
-    } catch (error) {
-      console.error('Resource load error:', error);
-      throw error;
-    }
-  }
-  
-
-  function injectScript(content) {
-    const script = document.createElement('script');
-    script.textContent = content;
-    (document.head || document.documentElement).appendChild(script);
-  }
-
-  function injectStyles(content) {
-    const style = document.createElement('style');
-    style.textContent = content;
-    document.head.appendChild(style);
+  const files = ['styles.css', 'utils.js', 'inject.js'];
+  async function load(urlFor) {
+    return Promise.all(files.map(async file => {
+      const response = await fetch(urlFor(file));
+      if (!response.ok) throw new Error(`Unable to load ${file} (${response.status})`);
+      return response.text();
+    }));
   }
 
   try {
-    // Load CSS
-    const cssContent = await loadRemoteResource(`${GITHUB_BASE}styles.css${CACHE_BUSTER}`);
-    injectStyles(cssContent);
-
-    // Load utils.js
-    const utilsContent = await loadRemoteResource(`${GITHUB_BASE}utils.js${CACHE_BUSTER}`);
-    injectScript(utilsContent);
-
-    // Load inject.js
-    const injectContent = await loadRemoteResource(`${GITHUB_BASE}inject.js${CACHE_BUSTER}`);
-    injectScript(injectContent);
-
+    let resources;
+    try {
+      resources = await load(file => `https://raw.githubusercontent.com/sanecodeguy/FlexRizz/main/${file}`);
+    } catch {
+      const extension = typeof browser !== 'undefined' ? browser : chrome;
+      resources = await load(file => extension.runtime.getURL(file));
+    }
+    const [css, utils, app] = resources;
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.appendChild(style);
+    for (const source of [utils, app]) {
+      const script = document.createElement('script');
+      script.textContent = source;
+      document.head.appendChild(script);
+      script.remove();
+    }
   } catch (error) {
-    console.error('FlexRizz failed to load remote resources:', error);
-    
-    // Minimal fallback
-    injectScript(`
-      console.log('FlexRizz minimal version loaded');
-      if (!window.gradeUtils) {
-        window.gradeUtils = {
-          calculateAbsoluteGrade: (p) => p >= 90 ? 'A+' : 'F'
-        };
-      }
-    `);
+    console.error('FlexRizz could not start:', error);
+  } finally {
+    window.flexRizzLoading = false;
   }
 })();
-

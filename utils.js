@@ -231,6 +231,8 @@ function createData() {
     return x;
 }
 
+let relativeGradeTable;
+
 function getGrade(mca, score) {
     const ret = ['?', '?', '?'];
 
@@ -243,7 +245,8 @@ function getGrade(mca, score) {
         return ret;
     }
 
-    const x = createData()[mca];
+    if (!relativeGradeTable) relativeGradeTable = createData();
+    const x = relativeGradeTable[mca];
     if (!x) return ret;
 
     if (score < 30 || score <= Number(x[2])) {

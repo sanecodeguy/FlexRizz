@@ -16,7 +16,7 @@ SGPA - Expected Course Grades - Custom Grades - to check your semester progress.
      Calulates Grades according to grading type (uses class average as mca)
      Rounding ON-OFF Toggle (takes the ceil of totalObtained for a better estimation of Course Grade)
      Custom Grades - You can now Add Custom Grades Using our Built in Grade Selection ModalBox
-     Sleek UI with Dark Theme
+     Light transcript table with class average, total marks, obtained marks, and grade for each course
      Automatic Updates - Source Files are loaded directly from our github page inorder to keep the extension Updated without the hassle to remove old files and reinstall the extension.
      Compatible with most browsers including Chrome and Firefox
      
